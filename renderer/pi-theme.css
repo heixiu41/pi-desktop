@@ -1,0 +1,446 @@
+/* ==========================================================================
+   Pi Desktop — pi.dev 主题层（暖纸白 + 四色像素 + Niphra 字体 + 康威生命游戏）
+   加载顺序：fonts/fonts.css → icons.css → style.css → pi-theme.css
+   配色来源：pi.dev 官方 CSS 变量（oklch 转 sRGB 精确换算）
+     graphite-10 #fcfcfc · graphite-20 #f9f9f9 · graphite-100 #e2e2e2
+     graphite-600 #5e5e5e · graphite-880 #1b1b1b · graphite-900 #161616
+     logo-1 cerulian #4d9abf · logo-2 coral #f08f88 · logo-3 cream #f1be58 · logo-4 calamine #83ccd2
+   ========================================================================== */
+
+:root {
+  /* 像素四色板（品牌图形专用） */
+  --px-cerulian: #4d9abf;
+  --px-coral: #f08f88;
+  --px-cream: #f1be58;
+  --px-calamine: #83ccd2;
+  --px-ink: #161616;
+  --px-muted: #c6c6c6;
+
+  /* pi.dev 语义色：默认浅色（graphite 暖纸白体系） */
+  --bg-canvas: #fcfcfc;
+  --bg-sidebar: #f6f6f6;
+  --bg-surface: #f9f9f9;
+  --bg-elevated: #ffffff;
+  --bg-hover: #eeeeee;
+  --bg-active: #e2e2e2;
+  --bg-field: #ffffff;
+  --bg: var(--bg-canvas);
+  --bg-panel: var(--bg-surface);
+  --bg-input: var(--bg-field);
+
+  --border-subtle: #e2e2e2;
+  --border-strong: #c6c6c6;
+  --border: var(--border-subtle);
+
+  --text-primary: #161616;
+  --text-secondary: #5e5e5e;
+  --text-tertiary: #616161;
+  --text: var(--text-primary);
+  --text-dim: var(--text-secondary);
+
+  /* 主强调采用 pi.dev 的 cerulian 深蓝（配白字对比度 5.6:1，干净锐利） */
+  --accent: #2a6581;
+  --accent-strong: #23607c;
+  --accent-hover: #1b4f67;
+  --accent-active: #174355;
+  --accent-soft: rgba(77, 154, 191, 0.13);
+  --accent-ring: rgba(77, 154, 191, 0.26);
+  --accent-text: #23607c;
+  --on-accent: #ffffff;
+
+  --ok: #2e6c4c;
+  --ok-soft: rgba(106, 185, 142, 0.18);
+  --warn: #795805;
+  --warn-soft: rgba(241, 190, 88, 0.22);
+  --danger: #a42c2d;
+  --danger-soft: rgba(234, 90, 86, 0.13);
+  --info: #23607c;
+  --info-soft: rgba(77, 154, 191, 0.12);
+  --accent-2: var(--ok);
+
+  --user-bubble: #eeeeee;
+  --on-user: #161616;
+
+  --r-xs: 2px;
+  --r-sm: 4px;
+  --r-md: 5px;
+  --r-lg: 6px;
+
+  --shadow-pop: 0 10px 28px rgba(22, 22, 22, 0.10), 0 2px 6px rgba(22, 22, 22, 0.06);
+  --shadow-modal: 0 20px 56px rgba(22, 22, 22, 0.18);
+
+  /* pi.dev 字体栈：无衬线 UI、衬线标题/阅读、等宽代码；中文优雅回退 */
+  --font-ui: "Niphra Sans", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-serif: "Niphra Serif", "Niphra Serif Fallback", "STSong", "Songti SC", "SimSun", Georgia, serif;
+  --font-mono: "Niphra Mono", "Cascadia Code", Consolas, monospace;
+
+  color-scheme: light;
+}
+
+/* 深色模式：pi.dev 官方深色 graphite 色阶（#1b1b1b 画布、#161616 面板） */
+html[data-theme="dark"] {
+  --bg-canvas: #1b1b1b;
+  --bg-sidebar: #161616;
+  --bg-surface: #222222;
+  --bg-elevated: #292929;
+  --bg-hover: #2e2e2e;
+  --bg-active: #353535;
+  --bg-field: #161616;
+
+  --border-subtle: #353535;
+  --border-strong: #4a4a4a;
+
+  --text-primary: #fcfcfc;
+  --text-secondary: #b4b4b4;
+  --text-tertiary: #a3a3a3;
+
+  --accent: #4d9abf;
+  --accent-strong: #2b6d8c;
+  --accent-hover: #327d9f;
+  --accent-active: #245d78;
+  --accent-soft: rgba(77, 154, 191, 0.18);
+  --accent-ring: rgba(77, 154, 191, 0.32);
+  --accent-text: #83ccd2;
+  --on-accent: #ffffff;
+  --info: #83ccd2;
+  --info-soft: rgba(77, 154, 191, 0.14);
+
+  --ok: #6ab98e;
+  --warn: #f1be58;
+  --danger: #f08f88;
+  --danger-soft: rgba(240, 143, 136, 0.15);
+
+  --user-bubble: #2e2e2e;
+  --on-user: #fcfcfc;
+
+  --px-muted: #555555;
+  --px-ink: #fcfcfc;
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+html, body { background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-ui); }
+::selection { background: rgba(77, 154, 191, 0.25); color: var(--text-primary); }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-color: var(--bg-canvas); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ---------- 像素元素基础 ---------- */
+.pixel-logo, .pixel-art { display: block; image-rendering: pixelated; }
+.side-brand .logo {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  width: 24px !important;
+  height: 24px !important;
+}
+.head-pixel { display: inline-flex; margin-right: 2px; }
+[data-pixel="minimal"], [data-pixel="extensions"], [data-pixel="models"], [data-pixel="open"], [data-pixel="glider"] {
+  display: inline-block;
+}
+
+/* ---------- 按钮与输入：pi 官网硬朗直角微圆角 ---------- */
+.btn { border-radius: 4px; font-family: var(--font-ui); }
+.btn.primary { box-shadow: none; }
+input, select, textarea.dl-input, .cfg-input { border-radius: 4px !important; background-color: var(--bg-field) !important; color: var(--text-primary) !important; }
+input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
+.kbd, kbd { background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary); }
+
+/* ---------- 侧栏 ---------- */
+#sidebar { background: var(--bg-sidebar); border-right-color: var(--border-subtle); }
+.side-brand .brand-name { font-family: var(--font-serif); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.nav-item { border-radius: 4px; height: 33px; }
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: rgba(77, 154, 191, 0.25);
+}
+.nav-item.active::after {
+  content: ""; position: absolute; right: 9px; width: 5px; height: 5px; background: var(--px-cerulian);
+}
+.nav-item[data-view="nodes"] .nav-ext { display: none; }
+.nav-item[data-view="nodes"].active::after { display: none; }
+
+.history-item { border-radius: 4px; }
+.history-item.current { background: var(--bg-hover); border-color: var(--border-subtle); }
+.history-item.current .history-item-title { color: var(--text-primary); font-weight: 600; }
+.side-history.collapsed .history-chev .ico { transform: rotate(-90deg); }
+
+.side-history { min-height: 96px; }
+.side-foot { background: var(--bg-sidebar) !important; border-top-color: var(--border-subtle); }
+.side-foot-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.theme-btn {
+  border: 1px solid var(--border-subtle); background: var(--bg-field); color: var(--text-secondary);
+  font-family: var(--font-ui); font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer;
+}
+.theme-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+/* ---------- 主页：衬线大标题 + 像素四格 + 生命游戏背景 ---------- */
+#homeView {
+  position: relative;
+  background: var(--bg-canvas);
+  /* 垂直重心：用 auto margin 居中，再让底部额外多 6vh 留白，使视觉重心落在视口约 45% 高度处（最佳焦点区） */
+  justify-content: flex-start;
+  align-items: center;
+  padding: 24px 40px 30px;
+  overflow-y: auto;
+}
+.home-stage {
+  position: relative; z-index: 1;
+  top: 2vh; /* 整体在几何居中基础上略下移，落在最舒适的视觉中心偏下位置 */
+  width: 100%;
+  max-width: 780px; /* 输入框与最近聊天共用同一宽度，形成整体对齐块 */
+  margin: auto 0;
+  padding-bottom: 0;
+  display: flex; flex-direction: column; align-items: center;
+}
+.home-life-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 0;
+}
+.life-avoid { position: relative; z-index: 1; }
+
+.home-hero { width: 100%; max-width: 780px; margin: 0 auto; align-items: center; text-align: center; }
+.home-logo {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important;
+  margin: 0 auto 18px !important; width: auto !important; height: auto !important;
+}
+.home-title {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.26;
+  text-align: center;
+  color: var(--text-primary);
+}
+.home-title em { font-family: var(--font-serif); font-style: italic; font-weight: 500; }
+.home-sub { font-size: 14px; color: var(--text-secondary); margin: 12px auto 0; max-width: 58ch; }
+.home-input-wrap { text-align: left; margin-top: 28px; }
+.home-prompts { justify-content: center; }
+
+.home-input-wrap {
+  background: var(--bg-field);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(22, 22, 22, 0.04);
+}
+.home-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+#homeInput { color: var(--text-primary); font-size: 15px; }
+
+.prompt-chip {
+  border-radius: 4px; border-color: var(--border-subtle); background: var(--bg-field);
+  font-size: 12px; padding: 5px 11px;
+}
+.prompt-chip:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
+
+.home-sections { width: 100%; max-width: 780px; margin: 32px auto 0; text-align: left; }
+.home-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.home-section h3 { margin-bottom: 0; font-size: 12.5px; font-weight: 600; }
+.home-run-card, .home-chat-item { background: var(--bg-field); border-color: var(--border-subtle); box-shadow: none; }
+.home-run-card:hover, .home-chat-item:hover { background: var(--bg-surface); border-color: var(--border-strong); }
+.home-run-ico, .home-chat-ico { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-subtle); border-radius: 4px; }
+.home-run-ico { color: var(--accent-text); }
+
+/* 矮窗口下紧凑间距，保证整块仍能完整居中而不触发滚动 */
+@media (max-height: 760px) {
+  .home-logo { margin-bottom: 12px !important; }
+  .home-title { font-size: 29px; line-height: 1.2; }
+  .home-input-wrap { margin-top: 20px; }
+  #homeInput { min-height: 44px; }
+  .home-sections { margin-top: 22px; }
+  .home-stage { top: 1vh; padding-bottom: 0; }
+}
+@media (max-width: 900px) {
+  #homeView { padding: 20px 24px 24px; }
+  .home-title { font-size: 28px; }
+}
+
+/* ---------- 顶栏与消息阅读：衬线标题感 + 干净纸白 ---------- */
+#topbar { background: var(--bg-canvas); }
+.chat-heading { font-family: var(--font-serif); font-size: 17px; font-weight: 600; }
+.page-head { background: var(--bg-canvas); }
+.page-head h2 { font-family: var(--font-serif); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+#cwdbar { background: var(--bg-surface); border-bottom-color: var(--border-subtle); }
+
+.msg.assistant .body { font-size: 14.5px; line-height: 1.78; }
+.text-area h1, .text-area h2, .text-area h3 {
+  font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em;
+}
+.text-area h1 { font-size: 21px; }
+.text-area h2 { font-size: 18px; }
+.text-area h3 { font-size: 15.5px; }
+.text-area strong { color: var(--text-primary); font-weight: 700; }
+.text-area pre { background: #f4f4f4; border-color: var(--border-subtle); border-radius: 4px; position: relative; }
+.text-area pre code { color: #1f2428; font-family: var(--font-mono); }
+.text-area code { background: rgba(77, 154, 191, 0.1); color: #23607c; border-color: transparent; font-family: var(--font-mono); }
+.text-area pre code { background: transparent; }
+html[data-theme="dark"] .text-area pre { background: #141414; }
+html[data-theme="dark"] .text-area pre code { color: #e8e5de; }
+html[data-theme="dark"] .text-area code { background: rgba(77,154,191,.18); color: #83ccd2; }
+
+.msg.user .body { background: var(--user-bubble); color: var(--on-user); border-color: var(--border-subtle); border-radius: 6px; }
+.meta .role-tag { font-family: var(--font-serif); font-size: 13px; font-weight: 600; }
+.msg.assistant.streaming .text-area > :last-child::after { background: var(--px-cerulian); border-radius: 0; width: 8px; }
+
+/* 思考块与工具卡：方角、细边、像终端记录 */
+.thinking, .tool-card { border-radius: 4px; background: var(--bg-surface); border-color: var(--border-subtle); }
+.thinking-body { font-family: var(--font-ui); color: var(--text-secondary); }
+
+.composer-box { background: var(--bg-field); border-color: var(--border-strong); border-radius: 6px; }
+.composer-box:focus-within { border-color: var(--accent); }
+#input { color: var(--text-primary); }
+
+/* 功能页卡片：方角白纸片 */
+.summary-item, .kb-doc, .kb-hit, .api-card, .api-ov-item, .dl-card {
+  border-radius: 4px; background: var(--bg-field); border-color: var(--border-subtle);
+}
+.summary-item.expanded { background: var(--bg-elevated); border-color: var(--border-strong); }
+.api-model { border-radius: 4px; background: var(--bg-field); }
+.api-model.active { background: var(--accent-soft); border-color: rgba(77, 154, 191, 0.4); }
+#dockPanel { background: var(--bg-sidebar); }
+.summary-config { background: var(--bg-surface); }
+
+/* 让开关与分段控件与像素风一致 */
+.seg { border-radius: 4px; background: var(--bg-field); }
+.seg button { border-radius: 3px; }
+.seg button.active { background: var(--text-primary); color: var(--bg-canvas); box-shadow: none; }
+.switch .slider { background: var(--border-strong); }
+.switch input:checked + .slider { background: var(--accent-strong); }
+
+/* ==========================================================================
+   画布（canvas.html 加载同一文件）：暖纸白网格 + 像素细节
+   ========================================================================== */
+#canvasWrap {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--border-strong) 0.8px, transparent 0.8px);
+  background-size: 22px 22px;
+}
+.node { border-radius: 4px; background: var(--bg-field); box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+.node-head { background: var(--bg-surface); border-radius: 3px 3px 0 0; }
+.node.selected { box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgba(0,0,0,0.12); }
+.edge { stroke: #9a9a9a; }
+.edge.selected { stroke: var(--accent); }
+#toolbar, #statusbar, #sidePanel { background: var(--bg-sidebar); }
+.modal-box { border-radius: 6px; background: var(--bg-elevated); }
+
+/* ==========================================================================
+   一体化顶栏（替代原生顶部大黑边；右上角原生窗口三键保持系统默认样式）
+   ========================================================================== */
+#layout { flex-direction: column; height: 100%; }
+#appBody { flex: 1; min-height: 0; display: flex; width: 100%; }
+#appTitlebar {
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 150px 0 12px; /* 右侧留出 150px 给系统原生窗口按钮 */
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-subtle);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tb-pi-icon { width: 18px; height: 18px; display: block; image-rendering: pixelated; }
+.tb-current {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tb-spacer { flex: 1; }
+
+/* 新会话入口按钮（放在历史会话列表上方，替代原「聊天」导航页） */
+.side-new-chat-row {
+  padding: 6px 8px 8px;
+  flex-shrink: 0;
+}
+.side-new-chat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong, var(--border-strong));
+  background: var(--bg-field);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+.side-new-chat-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.side-new-chat-btn .snc-plus { font-size: 15px; line-height: 1; font-weight: 500; }
+body.sidebar-collapsed .side-new-chat-btn { padding: 0; }
+body.sidebar-collapsed .side-new-chat-btn .snc-label { display: none; }
+
+/* 导航与页面标题改用 Emoji（不动按钮本身的尺寸与位置） */
+.nav-emoji {
+  width: 20px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  flex-shrink: 0;
+  font-variant-emoji: emoji;
+}
+
+/* 聊天页空状态：与下方对话框左右边缘严格对齐（左对齐，不再居中漂浮） */
+#msgList:empty {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 16px;
+  align-self: stretch;
+  /* 与 #inputbar 的外框左边界对齐（相同的左右内边距计算） */
+  padding-left: max(24px, calc((100% - 840px) / 2));
+  padding-right: max(24px, calc((100% - 840px) / 2));
+}
+#msgList:empty::before {
+  margin-bottom: 0;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+}
+#msgList:empty::after {
+  text-align: left;
+  content: "输入一个问题开始对话，或让 Pi 帮你执行命令、读写文件和编排节点\A Enter 发送 · Shift+Enter 换行 · 可直接拖入图片";
+}
+.head-emoji { font-size: 16px; line-height: 1; margin-right: 2px; }
+.theme-btn { display: inline-flex; align-items: center; gap: 4px; }
+.canvas-brand-emoji { font-size: 15px; line-height: 1; margin-right: 4px; }
+
+/* 节点画布：工具栏直接充当顶栏（替代大黑边），原有按钮位置与样式完全不动 */
+#toolbar {
+  height: 40px !important;
+  padding-left: 12px !important;
+  padding-right: 148px !important; /* 给右上角系统原生最小化/最大化/关闭按钮让位 */
+  -webkit-app-region: drag;
+  user-select: none;
+}
+#toolbar button, #toolbar input, #toolbar .load-menu, #toolbar .load-wrap {
+  -webkit-app-region: no-drag;
+}
+#toolbar .load-menu { position: absolute; }
+body.float-mode .dl-header { padding-right: 148px; }
+
+/* 节点类型标签在浅底上的可读性 */
+.node-type-tag { background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+
+/* 下载面板头部紧凑化（小面板不溢出） */
+.dl-header { gap: 6px; padding: 10px 10px; }
+.dl-header h2 { gap: 5px; }
+.dl-header .head-pixel { display: none; }

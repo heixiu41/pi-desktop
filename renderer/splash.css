@@ -1,152 +1,148 @@
 /* ============================================================
- * Pi Desktop — 加载窗口（Splash）样式
- * π Logo 呼吸光晕 + 双旋转光环 + 流动加载条
- * zooming 阶段：图标平移对齐主页图标 + 整体淡出
+ * Pi Desktop — 启动窗口（pi.dev 暖纸白 + 四色像素生命培育箱）
+ * 严格全宽对齐：顶部品牌、中部像素培育箱、底部进度面板左右边缘完全对齐。
+ * 交接：主进程平滑扩展原生窗口 bounds + 原生透明度交叉淡出，零 transform 拉伸。
  * ============================================================ */
 
 :root {
-  --bg: #0c1015;
-  --accent: #5e8bff;
-  --accent-2: #7ee0c3;
-  --text: #e6edf3;
-  --text-dim: #8b949e;
+  --px-cerulian: #4d9abf;
+  --px-coral: #f08f88;
+  --px-cream: #f1be58;
+  --px-calamine: #83ccd2;
+  --paper: #fcfcfc;
+  --ink: #161616;
+  --muted: #5e5e5e;
+  --line: #e2e2e2;
+  --ok: #2e6c4c;
+  --danger: #a42c2d;
+  --danger-bar: #ea5a56;
+  --font-ui: "Niphra Sans", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-serif: "Niphra Serif", "STSong", "SimSun", Georgia, serif;
+  --font-mono: "Niphra Mono", "Cascadia Code", Consolas, monospace;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
 
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: transparent; /* 透明窗口：放大时只有圆角卡片可见 */
-}
-
-body {
-  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-  color: var(--text);
-  user-select: none;
-}
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { font-family: var(--font-ui); color: var(--ink); user-select: none; -webkit-font-smoothing: antialiased; }
 
 .splash {
   position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(ellipse 90% 60% at 50% 42%, rgba(94, 139, 255, .14), transparent 70%),
-    radial-gradient(ellipse 70% 45% at 50% 66%, rgba(126, 224, 195, .07), transparent 70%),
-    var(--bg);
-}
-
-/* ---------- Logo（与主页 .home-logo 同款 56×56 渐变块） ---------- */
-.splash-logo-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: splash-pop .6s cubic-bezier(.2, 1.4, .4, 1) both;
-}
-@keyframes splash-pop {
-  from { transform: scale(.55); opacity: 0; }
-  to   { transform: scale(1); opacity: 1; }
-}
-.splash-logo {
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  border-radius: 15px;
-  font-size: 34px;
-  font-weight: 700;
-  color: #fff;
-  box-shadow: 0 8px 30px rgba(94, 139, 255, .35);
-  animation: splash-breathe 2.4s ease-in-out infinite;
-}
-@keyframes splash-breathe {
-  0%, 100% { box-shadow: 0 8px 26px rgba(94, 139, 255, .3); }
-  50%      { box-shadow: 0 8px 44px rgba(94, 139, 255, .55); }
-}
-
-/* 双旋转光环 */
-.splash-ring {
-  position: absolute;
-  inset: -13px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  border-top-color: rgba(94, 139, 255, .85);
-  border-right-color: rgba(94, 139, 255, .25);
-  animation: splash-spin 1.6s linear infinite;
-  pointer-events: none;
-}
-.splash-ring-2 {
-  inset: -24px;
-  border-width: 1.5px;
-  border-top-color: transparent;
-  border-bottom-color: rgba(126, 224, 195, .75);
-  border-left-color: rgba(126, 224, 195, .22);
-  animation: splash-spin-rev 2.4s linear infinite;
-}
-@keyframes splash-spin { to { transform: rotate(360deg); } }
-@keyframes splash-spin-rev { to { transform: rotate(-360deg); } }
-
-.splash-title {
-  margin-top: 22px;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  animation: splash-fade-up .8s .25s ease both;
-}
-@keyframes splash-fade-up {
-  from { transform: translateY(10px); opacity: 0; }
-  to   { transform: translateY(0); opacity: 1; }
-}
-
-/* 加载条 */
-.splash-bar {
-  position: relative;
-  margin-top: 24px;
-  width: min(300px, 70%);
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, .07);
+  width: 100%; height: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   overflow: hidden;
-  animation: splash-fade-up .8s .55s ease both;
+  transition: border-radius 200ms ease, border-color 200ms ease;
 }
+
+.splash-content-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%; height: 100%;
+  padding: 22px 26px 20px;
+  display: flex; flex-direction: column;
+  transition: opacity 150ms ease;
+}
+
+.splash-life-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; z-index: 1;
+  transition: opacity 180ms ease;
+}
+
+.splash.leaving { border-radius: 0; border-color: transparent; }
+.splash.leaving .splash-content-inner,
+.splash.leaving .splash-life-canvas { opacity: 0; }
+
+/* ---------- 顶部品牌 ---------- */
+.splash-head { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.splash-logo { width: 46px; height: 46px; flex-shrink: 0; line-height: 0; }
+.splash-logo svg { display: block; }
+.splash-title {
+  font-family: var(--font-serif);
+  font-size: 26px; font-weight: 500; line-height: 1.15;
+  letter-spacing: -0.015em; color: var(--ink);
+}
+.splash-subtitle {
+  margin-top: 3px;
+  font-family: var(--font-serif);
+  font-size: 13px; line-height: 1.3; color: var(--muted);
+}
+.splash-subtitle em { font-style: italic; color: var(--ink); }
+
+/* ---------- 像素生命培育箱 ---------- */
+.splash-stage-wrap { margin-top: 18px; flex: 1; min-height: 118px; display: flex; flex-direction: column; }
+.splash-stage-box {
+  position: relative;
+  width: 100%; flex: 1; min-height: 96px;
+  border: 1px solid var(--line);
+  background: transparent;
+}
+/* 培育箱左上/右下两粒小像素角标，强化几何秩序 */
+.stage-pixel-mark {
+  position: absolute; width: 4px; height: 4px; pointer-events: none;
+}
+.stage-pixel-mark.tl { top: -1px; left: -1px; background: var(--px-cerulian); }
+.stage-pixel-mark.br { bottom: -1px; right: -1px; background: var(--px-coral); }
+
+.splash-stage-caption {
+  margin-top: 7px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.stage-rule { color: var(--muted); }
+
+/* ---------- 底部全宽进度面板 ---------- */
+.splash-panel { margin-top: auto; width: 100%; flex-shrink: 0; padding-top: 12px; }
+.splash-progress-row { display: flex; align-items: center; gap: 12px; }
+.splash-bar { flex: 1; min-width: 0; height: 3px; background: var(--line); overflow: hidden; }
 .splash-bar-inner {
-  position: absolute;
-  top: 0; left: -40%;
-  width: 40%; height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
-  animation: splash-flow 1.4s ease-in-out infinite;
+  position: relative; height: 100%; width: 4%;
+  background: var(--ink);
+  /* 宽度由 JS 平滑插值直接写入，禁止叠加 CSS width transition 造成双重插值追不上 */
+  transition: background-color 180ms ease;
 }
-@keyframes splash-flow {
-  0%   { left: -40%; }
-  100% { left: 100%; }
-}
+.splash-bar-inner::after { display: none; }
+.splash-bar-inner.done { background: var(--ok); }
 
+.splash-percent {
+  min-width: 38px; text-align: right;
+  font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.splash-percent.active { color: var(--ink); }
+
+.splash-status-row { margin-top: 10px; display: flex; align-items: center; gap: 10px; min-height: 20px; }
 .splash-status {
-  margin-top: 13px;
-  font-size: 11.5px;
-  color: var(--text-dim);
-  letter-spacing: .3px;
-  animation: splash-fade-up .8s .7s ease both;
-  transition: color .3s;
+  flex: 1; min-width: 0;
+  font-size: 12px; line-height: 1.35; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.splash-status.done { color: var(--accent-2); }
-.splash-status.error { color: #f85149; }
+.splash-status.done { color: var(--ok); }
+.splash-status.error { color: var(--danger); }
 
-/* ---------- 放大衔接：窗口一次性放大，内容用 GPU transform 动画 ---------- */
-/* 窗口变为主窗口尺寸后（≥800px 宽），内容立即以双轴 s0 缩放显示（避免闪帧）；
-   sx/sy = 加载窗口宽高 / 主窗口宽高，由 splash:prepare 消息写入 --zoom-sx/--zoom-sy */
-@media (min-width: 800px) {
-  #splashContent {
-    transform: scale(var(--zoom-sx, 0.356), var(--zoom-sy, 0.366));
-    transform-origin: 50% 50%; /* 内容中心 = 屏幕中心：视觉 = 窗口从中心放大 */
-  }
+.splash-steps { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.splash-step { width: 6px; height: 6px; border: 1px solid #c6c6c6; background: transparent; transition: background-color 150ms ease, border-color 150ms ease; }
+.splash-step.active { border-color: var(--px-cerulian); background: var(--px-cerulian); }
+.splash-step.done { border-color: var(--ok); background: var(--ok); }
+
+/* 错误态 */
+.splash.error-state .splash-bar-inner,
+.splash.error-state .splash-bar-inner.done { background: var(--danger-bar); }
+.splash.error-state .splash-percent { color: var(--danger); }
+.splash.error-state .splash-step.active { border-color: var(--danger-bar); background: var(--danger-bar); }
+
+.splash-continue {
+  flex-shrink: 0; border: 1px solid var(--ink); border-radius: 4px;
+  background: var(--ink); color: var(--paper);
+  font-family: var(--font-ui); font-size: 12px; padding: 4px 11px; cursor: pointer;
+}
+.splash-continue:hover { background: #2d2d2d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash, .splash-content-inner, .splash-life-canvas, .splash-bar-inner { transition: none !important; }
 }

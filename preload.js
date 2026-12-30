@@ -18,6 +18,13 @@ contextBridge.exposeInMainWorld("pi", {
     return () => ipcRenderer.removeListener(channel, listener);
   },
   ready: () => ipcRenderer.send("pi:ready"),
+  winMinimize: () => ipcRenderer.invoke("window:minimize"),
+  winToggleMaximize: () => ipcRenderer.invoke("window:toggle-maximize"),
+  winClose: () => ipcRenderer.invoke("window:close"),
+  winIsMaximized: () => ipcRenderer.invoke("window:is-maximized"),
+  setTitleBarTheme: (colors) => ipcRenderer.invoke("window:set-titlebar-theme", colors),
+  splashReady: () => ipcRenderer.send("splash:renderer-ready"),
+  splashContinue: () => ipcRenderer.send("pi:splash-continue"),
 
   // 下载管理
   dlList: () => ipcRenderer.invoke("dl:list"),

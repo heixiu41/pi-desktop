@@ -1,6 +1,23 @@
 /* Pi 节点画布 —— ComfyUI 风格节点编辑器 */
 const $ = (s) => document.querySelector(s);
 
+// 同步全局主题（浅色暖纸白 / 深色 graphite）
+function applyCanvasTheme(t) {
+  const theme = t === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.colorScheme = theme;
+  // 同步右上角系统原生窗口按钮区域的底色（画布工具栏背景色）
+  Promise.resolve(
+    window.pi?.setTitleBarTheme?.(
+      theme === "dark" ? { color: "#161616", symbolColor: "#e8e5de" } : { color: "#f6f6f6", symbolColor: "#161616" }
+    )
+  ).catch(() => {});
+}
+applyCanvasTheme(localStorage.getItem("pi-theme") || "light");
+window.addEventListener("storage", (e) => {
+  if (e.key === "pi-theme") applyCanvasTheme(e.newValue || "light");
+});
+
 const canvasWrap = $("#canvasWrap");
 const world = $("#world");
 const edgeLayer = $("#edgeLayer");
@@ -642,6 +659,15 @@ window.addEventListener("pointerdown", (e) => {
 });
 window.addEventListener("blur", hideCtxMenu);
 
+// 状态栏文本更新时自动同步错误态颜色（无需改动各业务调用点）
+if (statusText) {
+  const syncStatusTone = () => {
+    const t = statusText.textContent || "";
+    statusText.classList.toggle("is-error", /失败|错误|出错/.test(t));
+  };
+  new MutationObserver(syncStatusTone).observe(statusText, { childList: true, characterData: true, subtree: true });
+}
+
 // 节点右键菜单
 nodeLayer.addEventListener("contextmenu", (e) => {
   const nodeEl = e.target.closest(".node");
@@ -818,17 +844,32 @@ $("#cfgSave").addEventListener("click", () => {
     const maxRounds = Number($("#cfgMaxRounds").value);
     let participants = node.config?.participants;
     let judge = node.config?.judge;
+    // 校验 JSON 合法性：填写错误时提示并保留弹窗，不静默丢弃用户输入
+    const pEl = $("#cfgParticipants");
+    const jEl = $("#cfgJudge");
+    pEl.style.borderColor = ""; jEl.style.borderColor = "";
     try {
-      const parsed = JSON.parse($("#cfgParticipants").value || "[]");
-      if (Array.isArray(parsed) && parsed.length) participants = parsed;
-    } catch {
-      /* 保留 */
+      const parsed = JSON.parse(pEl.value.trim() || "[]");
+      if (!Array.isArray(parsed)) throw new Error("参与者必须是 JSON 数组");
+      if (parsed.length) participants = parsed;
+    } catch (e) {
+      pEl.style.borderColor = "var(--danger)";
+      pEl.focus();
+      statusText.textContent = `参与者 JSON 格式错误：${e.message}`;
+      statusText.classList.add("is-error");
+      return;
     }
     try {
-      const j = JSON.parse($("#cfgJudge").value || "null");
-      if (j && typeof j === "object") judge = j;
-    } catch {
-      /* 保留 */
+      const rawJ = jEl.value.trim();
+      const j = JSON.parse(rawJ || "null");
+      if (j !== null && (typeof j !== "object" || Array.isArray(j))) throw new Error("主持人需为 JSON 对象");
+      judge = j;
+    } catch (e) {
+      jEl.style.borderColor = "var(--danger)";
+      jEl.focus();
+      statusText.textContent = `主持人 JSON 格式错误：${e.message}`;
+      statusText.classList.add("is-error");
+      return;
     }
     node.config = {
       ...(node.config || {}),
@@ -927,11 +968,11 @@ function watchRunEnd(runId) {
 
 /* ---------- 蓝图库菜单（自定义下拉 + 搜索 + 分组） ---------- */
 const CATEGORY_META = {
-  fix: { label: "修复流水线", icon: "🔧" },
-  growth: { label: "自生长", icon: "🌱" },
-  research: { label: "调研", icon: "🔍" },
-  tool: { label: "工具", icon: "🛠️" },
-  demo: { label: "演示", icon: "🎓" },
+  fix: { label: "修复流水线", icon: "wrench" },
+  growth: { label: "自生长", icon: "sparkles" },
+  research: { label: "调研", icon: "search" },
+  tool: { label: "工具", icon: "layers" },
+  demo: { label: "演示", icon: "cpu" },
 };
 
 function loadBlueprint(kind, id) {
@@ -958,7 +999,7 @@ function renderLoadMenu() {
     !q || String(name || "").toLowerCase().includes(q) || String(desc || "").toLowerCase().includes(q);
   const groups = [];
   const presets = state.presets.filter((p) => hit(p.name, p.description));
-  if (presets.length) groups.push({ label: "预设", icon: "📦", items: presets.map((p) => ({ kind: "preset", id: p.id, name: p.name, desc: p.description })) });
+  if (presets.length) groups.push({ label: "预设", icon: "layers", items: presets.map((p) => ({ kind: "preset", id: p.id, name: p.name, desc: p.description })) });
   for (const [cat, meta] of Object.entries(CATEGORY_META)) {
     const items = state.saved
       .filter((b) => (b.category || null) === cat && hit(b.name, ""))
@@ -966,17 +1007,17 @@ function renderLoadMenu() {
     if (items.length) groups.push({ label: meta.label, icon: meta.icon, items });
   }
   const others = state.saved.filter((b) => !CATEGORY_META[b.category] && hit(b.name, ""));
-  if (others.length) groups.push({ label: "其他", icon: "📄", items: others.map((b) => ({ kind: "saved", id: b.id, name: b.name, desc: "" })) });
+  if (others.length) groups.push({ label: "其他", icon: "summary", items: others.map((b) => ({ kind: "saved", id: b.id, name: b.name, desc: "" })) });
   loadList.innerHTML = groups.length
     ? groups
         .map(
           (g) =>
-            `<div class="load-group"><div class="load-group-label">${g.icon} ${esc(g.label)}<span class="load-count">${g.items.length}</span></div>` +
+            `<div class="load-group"><div class="load-group-label">${window.PiIcon ? PiIcon.svg(g.icon || "layers") : ""}<span>${esc(g.label)}</span><span class="load-count">${g.items.length}</span></div>` +
             g.items
               .map(
                 (it) =>
                   `<button class="load-item" data-kind="${it.kind}" data-id="${esc(it.id)}"><span class="load-item-icon">${
-                    it.kind === "preset" ? "📦" : ""
+                    window.PiIcon ? PiIcon.svg(it.kind === "preset" ? "layers" : "summary") : ""
                   }</span><span class="load-item-name">${esc(it.name)}</span>${
                     it.desc ? `<span class="load-item-desc">${esc(it.desc)}</span>` : ""
                   }</button>`
@@ -1014,13 +1055,64 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".load-wrap")) loadMenu.hidden = true;
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") loadMenu.hidden = true;
+  if (e.key === "Escape") {
+    loadMenu.hidden = true;
+    if (configModal && !configModal.hidden) closeConfig();
+  }
 });
+
+/* ---------- 画布背景：康威生命游戏像素场（自动避开节点卡片） ---------- */
+let canvasLifeField = null;
+(function initCanvasLife() {
+  const lifeCanvas = document.getElementById("canvasLifeCanvas");
+  const toggleBtn = document.getElementById("lifeToggleBtn");
+  if (!lifeCanvas || !window.PiLife) return;
+  let enabled = localStorage.getItem("canvas-life-enabled") !== "0";
+  canvasLifeField = new PiLife.LifeField(lifeCanvas, {
+    cellSize: 9,
+    gap: 2,
+    speedMs: 340,
+    alpha: 0.34,
+    avoidRects: () => {
+      const cr = canvasWrap.getBoundingClientRect();
+      const list = [];
+      for (const el of nodeLayer.querySelectorAll(".node")) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) continue;
+        list.push({ left: r.left - 6, top: r.top - 6, right: r.right + 6, bottom: r.bottom + 6 });
+      }
+      void cr;
+      return list;
+    },
+  });
+  if (enabled) canvasLifeField.start();
+  else lifeCanvas.style.display = "none";
+
+  const syncBtn = () => {
+    if (!toggleBtn) return;
+    toggleBtn.classList.toggle("active-life", enabled);
+    toggleBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
+  };
+  syncBtn();
+  toggleBtn?.addEventListener("click", () => {
+    enabled = !enabled;
+    localStorage.setItem("canvas-life-enabled", enabled ? "1" : "0");
+    lifeCanvas.style.display = enabled ? "" : "none";
+    if (enabled) {
+      canvasLifeField.resize();
+      canvasLifeField.start();
+    } else {
+      canvasLifeField.pause();
+    }
+    syncBtn();
+  });
+})();
 
 libBtn.addEventListener("click", () => {
   const open = sidePanel.hidden;
   sidePanel.hidden = !open;
   document.body.classList.toggle("has-panel", open);
+  libBtn.classList.toggle("active", open);
   if (open && state.activeTab === "log" && logsDirty) renderLogs(true);
 });
 
@@ -1134,7 +1226,7 @@ function renderBps() {
   for (const it of items) {
     const el = document.createElement("div");
     el.className = "bp-item";
-    el.innerHTML = `<span class="bp-name-txt">${esc(it.name)}${it.preset ? ' <span style="color:var(--text-dim)">(预设)</span>' : ""}</span>`;
+    el.innerHTML = `<span class="bp-name-txt">${esc(it.name)}${it.preset ? '<span class="preset-flag">预设</span>' : ""}</span>`;
     if (!it.preset) {
       const del = document.createElement("button");
       del.className = "bp-del";

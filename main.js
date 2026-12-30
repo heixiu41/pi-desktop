@@ -26,6 +26,9 @@ import { SummaryManager } from "./summary.js";
 import { ensurePiConfig } from "./auto-config.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const APP_ICON_PNG = path.join(__dirname, "assets", "icon.png");
+const APP_ICON_ICO = path.join(__dirname, "assets", "icon.ico");
+const APP_ICON = process.platform === "win32" ? APP_ICON_ICO : APP_ICON_PNG;
 
 // 虚拟机/远程桌面环境下禁用硬件加速，避免窗口白屏
 app.disableHardwareAcceleration();
@@ -1380,13 +1383,14 @@ function openDockWindow() {
     return;
   }
   dockWindow = new BrowserWindow({
+    icon: APP_ICON,
     width: 480,
     height: 640,
     minWidth: 320,
     minHeight: 380,
     title: "Pi 下载管理",
     frame: false, // 无边框：用面板头部（app-region: drag）拖拽移动窗口
-    backgroundColor: "#101418",
+    backgroundColor: "#fcfcfc",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -1499,12 +1503,17 @@ function openNodeWindow() {
     return;
   }
   nodeWindow = new BrowserWindow({
+    icon: APP_ICON,
     width: 1320,
     height: 840,
     minWidth: 900,
     minHeight: 600,
     title: "Pi 节点画布",
-    backgroundColor: "#0c1015",
+    frame: true,
+    titleBarStyle: "hidden", // 去掉顶部大黑边：隐藏原生标题栏文字区，右上角保留 Windows 原生最小化/最大化/关闭按钮
+    titleBarOverlay: { color: "#1b1b1b", symbolColor: "#e8e5de", height: 40 },
+    icon: APP_ICON_PNG,
+    backgroundColor: "#1b1b1b",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -1515,6 +1524,7 @@ function openNodeWindow() {
     },
   });
   hardenWindowContents(nodeWindow);
+  bindWinStateEvents(nodeWindow);
   nodeWindow.loadFile(path.join(__dirname, "renderer", "canvas.html"));
   nodeWindow.on("closed", () => {
     nodeWindow = null;
@@ -1684,6 +1694,54 @@ ipcMain.handle("kb:pick-file", async () => {
   return res.filePaths[0];
 });
 
+// ---------- 无边框窗口控制（最小化 / 最大化还原 / 关闭） ----------
+function bindWinStateEvents(win) {
+  const sendState = () => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send("window:maximize-state", { maximized: win.isMaximized() });
+    }
+  };
+  win.on("maximize", sendState);
+  win.on("unmaximize", sendState);
+  win.on("restore", sendState);
+}
+
+ipcMain.handle("window:minimize", (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isDestroyed()) w.minimize();
+});
+ipcMain.handle("window:toggle-maximize", (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isDestroyed()) {
+    if (w.isMaximized()) w.unmaximize();
+    else w.maximize();
+    return w.isMaximized();
+  }
+  return false;
+});
+ipcMain.handle("window:close", (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isDestroyed()) w.close();
+});
+ipcMain.handle("window:is-maximized", (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  return !!(w && !w.isDestroyed() && w.isMaximized());
+});
+
+// 主题切换时同步系统右上角窗口按钮区域的底色与符号色，使其融进应用顶栏
+ipcMain.handle("window:set-titlebar-theme", (e, { color, symbolColor }) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isDestroyed() && typeof w.setTitleBarOverlay === "function") {
+    try {
+      w.setTitleBarOverlay({
+        color: String(color || "#1b1b1b"),
+        symbolColor: String(symbolColor || "#e8e5de"),
+        height: w === mainWindow ? 38 : 40,
+      });
+    } catch { /* 非无边框/不支持时忽略 */ }
+  }
+});
+
 /** 为窗口加上导航与弹窗保护：禁止跳到外部页面或打开未受控子窗口 */
 function hardenWindowContents(win) {
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -1701,16 +1759,21 @@ function hardenWindowContents(win) {
 // ---------- 窗口 ----------
 
 const MAIN_BOUNDS = { width: 1180, height: 820 }; // 主窗口最终尺寸
-const SPLASH_BOUNDS = { width: 420, height: 300 }; // 加载窗口尺寸
+const SPLASH_BOUNDS = { width: 492, height: 346 }; // 外尺寸（扣除边框后内容区约 478×283）
 
 function createWindow() {
   mainWindow = new BrowserWindow({
+    icon: APP_ICON,
     width: MAIN_BOUNDS.width,
     height: MAIN_BOUNDS.height,
     minWidth: 860,
     minHeight: 600,
     title: "Pi Desktop",
-    backgroundColor: "#101418",
+    frame: true,
+    titleBarStyle: "hidden", // 去掉顶部大黑边，原生窗口按钮保留在右上角（不动按钮样式）
+    titleBarOverlay: { color: "#1b1b1b", symbolColor: "#e8e5de", height: 38 },
+    icon: APP_ICON_PNG,
+    backgroundColor: "#1b1b1b",
     autoHideMenuBar: true,
     show: false, // 不自动显示：由加载窗口放大过渡接管显示时机
     webPreferences: {
@@ -1722,6 +1785,7 @@ function createWindow() {
     },
   });
   hardenWindowContents(mainWindow);
+  bindWinStateEvents(mainWindow);
 
   mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
   mainWindow.on("closed", () => {
@@ -1731,7 +1795,7 @@ function createWindow() {
 
 // ---------- 加载窗口（Splash）与放大衔接过渡 ----------
 
-const BOOT_MIN_MS = 2600; // 加载窗口最短展示时长（动画节奏较慢，让 Logo/进度充分展示）
+const BOOT_MIN_MS = 1600; // 最短展示时长（让启动进度走满与像素生命演化可被看清）
 let bootStartedAt = 0;
 
 function createSplash() {
@@ -1756,7 +1820,27 @@ function createSplash() {
     },
   });
   splashWindow.loadFile(path.join(__dirname, "renderer", "splash.html"));
-  splashWindow.once("ready-to-show", () => splashWindow?.show());
+  // 加载完成后补发缓存的最新进度（防止早期状态在渲染进程就绪前发出而丢失）
+  splashWindow.webContents.on("did-finish-load", () => {
+    if (lastSplashStatus && splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.webContents.send("splash:status", lastSplashStatus);
+    }
+  });
+  splashWindow.once("ready-to-show", () => {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.setOpacity(0);
+      splashWindow.show();
+      // 原生淡入，避免突兀弹出
+      const t0 = Date.now();
+      const fadeIn = () => {
+        if (!splashWindow || splashWindow.isDestroyed()) return;
+        const t = Math.min(1, (Date.now() - t0) / 160);
+        splashWindow.setOpacity(t);
+        if (t < 1) setTimeout(fadeIn, 16);
+      };
+      fadeIn();
+    }
+  });
   splashWindow.on("closed", () => {
     splashWindow = null;
   });
@@ -1768,26 +1852,48 @@ function closeSplash() {
   }
 }
 
-/** 向加载窗口推送初始化状态（窗口未就绪则忽略） */
+let lastSplashStatus = null;
 function splashStatus(text, cls) {
+  lastSplashStatus = { text, cls: cls || "" };
   if (splashWindow && !splashWindow.isDestroyed()) {
-    splashWindow.webContents.send("splash:status", { text, cls });
+    splashWindow.webContents.send("splash:status", lastSplashStatus);
   }
 }
 
+// 渲染进程就绪握手 + 手动继续（启动失败时）
+ipcMain.on("splash:renderer-ready", () => {
+  if (lastSplashStatus && splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.webContents.send("splash:status", lastSplashStatus);
+  }
+});
+
+let handoffStarted = false;
+let handoffTimer = null;
+function triggerHandoff() {
+  if (handoffTimer) {
+    clearTimeout(handoffTimer);
+    handoffTimer = null;
+  }
+  playZoomTransition();
+}
+ipcMain.on("pi:splash-continue", () => triggerHandoff());
+
 /**
- * 加载窗口放大衔接过渡（平滑版）：
- * 1. 预发 splash:prepare 设置初始缩放比例（媒体查询生效后无闪帧）
- * 2. 加载窗口 + 主窗口一次性 setBounds 到最终位置（不再逐帧操作窗口）
- * 3. 渲染进程 rAF + GPU transform 播放：内容平滑放大，同时 π 图标沿直线轨迹
- *    持续移动到主页图标位置（终点像素级对齐）→ 背景淡出 → 关闭加载窗口
+ * 启动衔接过渡（零拉伸变形版）：
+ * 1. 通知内容先短暂淡出（文字/图标不做非等比 scale，永不拉伸变形）
+ * 2. 原生窗口 bounds 按 easeOutCubic 平滑扩展到主窗口内容区尺寸（圆角同步收平为 0）
+ * 3. 主窗口在底层就位显示 → 用原生 setOpacity 做窗口级交叉淡入淡出 → 关闭加载窗口
  */
 async function playZoomTransition() {
+  if (handoffStarted) return;
+  handoffStarted = true;
   const splash = splashWindow;
   const win = mainWindow;
-  if (!splash || !win || splash.isDestroyed() || win.isDestroyed()) return;
+  if (!win || win.isDestroyed()) {
+    closeSplash();
+    return;
+  }
 
-  // 主窗口最终 bounds（屏幕居中，外尺寸含边框）
   const wa = screen.getPrimaryDisplay().workArea;
   const to = {
     x: wa.x + Math.round((wa.width - MAIN_BOUNDS.width) / 2),
@@ -1795,44 +1901,87 @@ async function playZoomTransition() {
     width: MAIN_BOUNDS.width,
     height: MAIN_BOUNDS.height,
   };
-
-  // 主窗口就位（暂不显示），读取其内容区 bounds（加载窗口无边框，须放大到内容区尺寸才能完全匹配）
   win.setBounds(to);
   const cb = win.getContentBounds();
 
-  // 双轴初始缩放：以内容区尺寸为基准（宽度/高度分别计算）
-  const sx0 = SPLASH_BOUNDS.width / cb.width; // 420/1164 ≈ 0.361
-  const sy0 = SPLASH_BOUNDS.height / cb.height; // 300/781 ≈ 0.384
-  // 1. 预置初始缩放（此时窗口还是 420×300，媒体查询未生效，无视觉影响）
-  splash.webContents.send("splash:prepare", { sx: sx0, sy: sy0 });
-  await new Promise((r) => setTimeout(r, 50));
-  // 2. 加载窗口就位到主窗口内容区（无边框窗口，setBounds 即内容区尺寸）
+  if (!splash || splash.isDestroyed()) {
+    win.show();
+    win.focus();
+    return;
+  }
+
+  // 1. 就绪定格 → 内容淡出 + 圆角收平（splash.js 在收到消息后 180ms 加 .leaving）
+  splash.webContents.send("splash:handoff");
+  await new Promise((r) => setTimeout(r, 180 + 150));
+  if (splash.isDestroyed()) return;
+
+  // 2. 原生窗口 bounds 缓动扩展（约 340ms）
+  const from = splash.getBounds();
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const dur = 340;
+  const t0 = Date.now();
+  await new Promise((resolve) => {
+    const step = () => {
+      if (splash.isDestroyed()) return resolve();
+      const t = Math.min(1, (Date.now() - t0) / dur);
+      const e = easeOutCubic(t);
+      const interp = (k) => Math.round(from[k] + (cb[k] - from[k]) * e);
+      splash.setBounds({ x: interp("x"), y: interp("y"), width: interp("width"), height: interp("height") });
+      if (t < 1) setTimeout(step, 12);
+      else resolve();
+    };
+    step();
+  });
+  if (splash.isDestroyed()) return;
   splash.setBounds(cb);
-  // 3. 播放平滑放大（内容从屏幕中心扩大，最终与主窗口内容完全匹配）
-  splash.webContents.send("splash:zoom", { sx: sx0, sy: sy0, duration: 1000 });
-  // 4. 放大完成后：主窗口显示（被全尺寸加载窗口盖住）→ 淡出
-  await new Promise((r) => setTimeout(r, 1020));
-  win.show();
-  splash.webContents.send("splash:fade", { duration: 420 });
-  await new Promise((r) => setTimeout(r, 460));
+
+  // 3. 主窗口在底层显示，随后原生透明度交叉淡化（DWM 合成，无闪烁）
+  if (!win.isDestroyed()) {
+    win.show();
+  }
+  const fadeDur = 180;
+  const f0 = Date.now();
+  await new Promise((resolve) => {
+    const step = () => {
+      if (splash.isDestroyed()) return resolve();
+      const t = Math.min(1, (Date.now() - f0) / fadeDur);
+      splash.setOpacity(1 - t);
+      if (t < 1) setTimeout(step, 16);
+      else resolve();
+    };
+    step();
+  });
   closeSplash();
+  if (!win.isDestroyed()) {
+    win.show();
+    win.focus();
+  }
 }
 
 app.whenReady().then(() => {
   bootStartedAt = Date.now();
   createSplash();
   createWindow();
+  let bootFailed = false;
   setupPromise = setup()
     .catch((err) => {
+      bootFailed = true;
+      console.error("Pi setup failed:", err);
       splashStatus(`初始化失败：${err?.message ?? err}`, "error");
       sessionError(
         `Pi 初始化失败: ${err?.message ?? err}（请检查 ~/.pi/agent 下的配置和 API Key）`
       );
     })
     .finally(() => {
-      // 保证加载窗口至少展示 BOOT_MIN_MS，再播放放大衔接过渡
-      const remain = BOOT_MIN_MS - (Date.now() - bootStartedAt);
-      setTimeout(() => playZoomTransition(), Math.max(0, remain));
+      // 正常启动：保证至少展示 BOOT_MIN_MS 以便看清进度，失败时给 6 秒阅读时间（可点按钮提前继续）
+      const delay = bootFailed
+        ? 6000
+        : Math.max(0, BOOT_MIN_MS - (Date.now() - bootStartedAt));
+      handoffTimer = setTimeout(() => {
+        handoffTimer = null;
+        triggerHandoff();
+      }, delay);
+      handoffTimer.unref?.();
     });
 });
 

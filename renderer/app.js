@@ -493,6 +493,16 @@ function switchView(view) {
     if (el) el.hidden = true;
   });
   dockArea.hidden = view === "home";
+  // 同步自定义顶栏上的当前页面名称（对话页显示当前会话名或「对话」）
+  const curHist = (state.historySessions || []).find((s) => s.current || (state.sessionFile && s.path === state.sessionFile));
+  const chatTitle = curHist && (curHist.name || curHist.firstMessage)
+    ? String(curHist.name || curHist.firstMessage).slice(0, 24)
+    : "对话";
+  const VIEW_NAMES = { home: "主页", chat: chatTitle, downloads: "下载", nodes: "节点画布", kb: "知识库", summary: "今日总结", api: "API 配置" };
+  const tbView = document.getElementById("tbCurrentView");
+  if (tbView) tbView.textContent = VIEW_NAMES[view] || "主页";
+  // 离开主页时暂停背景生命游戏演化以节省 CPU
+  if (homeLifeField) homeLifeField.setActive(view === "home");
 
   if (view === "home") {
     homeView.hidden = false;
@@ -508,8 +518,7 @@ function switchView(view) {
     chatView.hidden = false;
     setTimeout(() => input.blur(), 0);
   } else if (view === "nodes") {
-    // 节点画布：独立窗口，导航不保持选中态
-    navItems.forEach((b) => b.classList.toggle("active", b.dataset.view === "chat"));
+    // 节点画布在独立窗口中打开：侧栏选中态留在原处（或回主页），不再伪装选中「聊天」
     chatView.hidden = false;
     window.pi.nodeOpen();
     setTimeout(() => input.focus(), 50);
@@ -546,7 +555,7 @@ function renderHomeRuns(runs) {
     const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
     const errText = r.error ? ` · ${r.error} 个出错` : "";
     el.innerHTML = `
-      <div class="home-run-ico">🧩</div>
+      <div class="home-run-ico">${window.PiIcon ? PiIcon.svg("puzzle") : ""}</div>
       <div class="home-run-body">
         <div class="home-run-name">${esc(r.name)}</div>
         <div class="home-run-progress"><div class="bar" style="width:${pct}%"></div></div>
@@ -568,16 +577,30 @@ function renderHomeChats(sessions) {
   for (const s of list) {
     const el = document.createElement("div");
     el.className = "home-chat-item";
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
     el.innerHTML = `
-      <div class="home-chat-ico">💬</div>
+      <div class="home-chat-ico">${window.PiIcon ? PiIcon.svg("chat") : ""}</div>
       <div class="home-chat-body">
         <div class="home-chat-title">${esc((s.name || s.firstMessage || "（空会话）").slice(0, 46))}</div>
         <div class="home-chat-sub">${esc(fmtTime(s.modified))} · ${s.messageCount} 条消息${s.current ? " · 当前" : ""}</div>
       </div>`;
     el.addEventListener("click", () => loadHistoryItem(s.path));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); loadHistoryItem(s.path); }
+    });
     homeChats.appendChild(el);
   }
 }
+
+// 主页快捷起步提示词：点击填入输入框并聚焦
+document.querySelectorAll(".prompt-chip[data-prompt]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    homeInput.value = btn.dataset.prompt || "";
+    homeInput.dispatchEvent(new Event("input"));
+    homeInput.focus();
+  });
+});
 
 // Logo → 回主页
 sideBrand.addEventListener("click", () => switchView("home"));
@@ -688,10 +711,10 @@ dockDockBtn.addEventListener("click", () => window.close());
 floatCloseBtn.addEventListener("click", () => window.close());
 
 /* ---------- 侧边栏折叠 / 拖拽调宽 ---------- */
-const SIDE_W_MIN = 130;
-const SIDE_W_MAX = 320;
+const SIDE_W_MIN = 190;
+const SIDE_W_MAX = 340;
 let sideWidth =
-  parseInt(localStorage.getItem("sidebar-width"), 10) || 190;
+  parseInt(localStorage.getItem("sidebar-width"), 10) || 232;
 
 function applySideWidth(w) {
   const n = Math.max(SIDE_W_MIN, Math.min(w, SIDE_W_MAX));
@@ -839,6 +862,7 @@ function updateDlCard(task) {
   card.nameEl.title = task.fullPath;
   card.badgeEl.textContent = DL_STATUS_TEXT[task.status] || task.status;
   card.badgeEl.className = `dl-badge ${task.status}`;
+  card.el.dataset.status = task.status;
   card.urlEl.textContent = task.url;
   card.urlEl.href = task.url;
 
@@ -981,6 +1005,13 @@ function fmtTime(iso) {
 function renderHistory(sessions, archived) {
   state.historySessions = sessions || [];
   state.historyArchived = archived || [];
+  if (state.view === "chat") {
+    const tb = document.getElementById("tbCurrentView");
+    if (tb) {
+      const cur = state.historySessions.find((s) => (state.sessionFile && s.path === state.sessionFile) || s.current);
+      tb.textContent = cur ? String(cur.name || cur.firstMessage || "对话").slice(0, 24) : "对话";
+    }
+  }
   historyList.innerHTML = "";
   const list = sessions || [];
   const arch = archived || [];
@@ -995,15 +1026,16 @@ function renderHistory(sessions, archived) {
     historyList.appendChild(buildHistoryItem(s, false));
   }
   if (arch.length) {
-    // 归档分区头
+    // 归档分区头（保留 SVG chevron，避免覆盖成文字箭头）
     const divider = document.createElement("div");
     divider.className = "history-archived-head";
-    divider.innerHTML = `<span class="history-chev">▾</span>📦 归档（${arch.length}）`;
+    divider.innerHTML = `<span class="history-chev">${window.PiIcon ? PiIcon.svg("chev") : "▾"}</span><span>归档（${arch.length}）</span>`;
+    const chevEl = divider.querySelector(".history-chev");
     divider.addEventListener("click", () => {
       const body = divider.nextElementSibling;
       if (body) {
         body.hidden = !body.hidden;
-        divider.querySelector(".history-chev").textContent = body.hidden ? "▸" : "▾";
+        if (chevEl) chevEl.style.transform = body.hidden ? "rotate(-90deg)" : "";
       }
     });
     historyList.appendChild(divider);
@@ -1020,7 +1052,15 @@ function buildHistoryItem(s, archived) {
   const item = document.createElement("div");
   item.className = "history-item" + (s.current ? " current" : "") + (archived ? " archived" : "");
   item.dataset.path = s.path;
-  item.title = "右键菜单：加载 / 归档 / 删除";
+  item.tabIndex = 0;
+  item.setAttribute("role", "button");
+  item.title = "点击或按 Enter 加载 · 右键更多操作";
+  item.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      loadHistoryItem(s.path);
+    }
+  });
 
   const title = document.createElement("div");
   title.className = "history-item-title";
@@ -1254,7 +1294,7 @@ function renderSummary(state) {
     const del = document.createElement("button");
     del.className = "si-del";
     del.title = "删除此总结";
-    del.textContent = "✕";
+    del.innerHTML = window.PiIcon ? PiIcon.svg("close") : "×";
     del.dataset.id = it.id;
 
     head.append(ico, time, srcTag, stTag, preview, chev, del);
@@ -1367,7 +1407,7 @@ function renderKbDocs(docs) {
         <div class="kb-doc-name">${esc(d.name)}</div>
         <div class="kb-doc-meta">${esc(fmtTime(d.updated))} · ${d.chunks} 个片段</div>
       </div>
-      <button class="kb-doc-del" title="删除" data-id="${d.id}">🗑</button>`;
+      <button class="kb-doc-del" title="删除" aria-label="删除文档" data-id="${d.id}">${window.PiIcon ? PiIcon.svg("trash") : "删除"}</button>`;
     kbDocList.appendChild(el);
   }
 }
@@ -1532,17 +1572,21 @@ async function refreshApi() {
   try {
     const st = await window.pi.apiGetState();
     state.apiState = st;
-    // Provider 下拉
+    // Provider 下拉：刷新时保留用户当前选择，不覆盖正在编辑的状态
+    const prevProvider = apiProvider.value;
     apiProvider.innerHTML = "";
     const providers = st.providers.length ? st.providers : ["deepseek"];
     for (const p of providers) addOption(apiProvider, p, p);
-    if (st.authProvider) apiProvider.value = st.authProvider;
+    if (prevProvider && providers.includes(prevProvider)) apiProvider.value = prevProvider;
+    else if (st.authProvider) apiProvider.value = st.authProvider;
     // Key 输入框占位提示（不自动回填已存 Key，避免误改）
     apiKeyInput.placeholder = st.hasKey
       ? `已保存：${st.keyMasked}（留空则不修改）`
       : "sk-…（保存到 ~/.pi/agent/auth.json）";
-    apiKeyInput.type = "password";
-    apiKeyToggle.textContent = "显示";
+    if (document.activeElement !== apiKeyInput) {
+      apiKeyInput.type = "password";
+      apiKeyToggle.textContent = "显示";
+    }
     renderApiOverview(st);
     renderApiModels(st.models, st.defaultProvider ? `${st.defaultProvider}/${st.defaultModel}` : "");
     renderApiEnv(st);
@@ -1665,7 +1709,6 @@ function liveSafe(fn) {
 const handlers = {
   "session:init": async (d) => {
     loadGeneration++;
-    historyLoadSeq++;
     clearMdTimers();
     pendingLiveEvents = [];
     loadingHistory = true;
@@ -1673,6 +1716,7 @@ const handlers = {
     suppressScroll = false;
 
     state.cwd = d.cwd || "";
+    state.sessionFile = d.sessionFile || null;
     msgList.innerHTML = "";
     state.items = [];
     state.toolCards = new Map();
@@ -1718,6 +1762,16 @@ const handlers = {
     for (const [fn, ev] of queued) {
       if (!d.isStreaming && fn._isDelta) continue;
       fn(ev);
+    }
+    // 若当前正处于对话视图（例如点击历史会话/新建会话触发的 init），同步顶栏会话标题
+    const tb = document.getElementById("tbCurrentView");
+    if (tb && state.view === "chat") {
+      const curHist = (state.historySessions || []).find((s) => (state.sessionFile && s.path === state.sessionFile) || s.current);
+      const firstUser = (d.messages || []).find((m) => m.role === "user");
+      const label = (!curHist || (state.sessionFile && curHist.path === state.sessionFile))
+        ? (firstUser?.content ? String(firstUser.content).slice(0, 24) : "对话")
+        : (curHist.name || curHist.firstMessage || "对话");
+      tb.textContent = label;
     }
     abortBtn.hidden = !d.isStreaming;
     syncModelUI(d);
@@ -1967,7 +2021,12 @@ function autoResize() {
 
 sendBtn.addEventListener("click", send);
 abortBtn.addEventListener("click", () => window.pi.abort());
-newBtn.addEventListener("click", () => window.pi.newSession());
+function startNewSessionAndOpenChat() {
+  switchView("chat");
+  window.pi.newSession();
+}
+newBtn.addEventListener("click", startNewSessionAndOpenChat);
+document.getElementById("sideNewChatBtn")?.addEventListener("click", startNewSessionAndOpenChat);
 
 // 自定义系统提示词面板
 promptBtn.addEventListener("click", async () => {
@@ -2031,8 +2090,79 @@ msgList.addEventListener("click", (e) => {
   }
 });
 
+/* ---------- 主题 & 康威生命游戏（pi.dev 像素风） ---------- */
+let homeLifeField = null;
+
+function applyTheme(theme) {
+  const t = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.colorScheme = t;
+  localStorage.setItem("pi-theme", t);
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) btn.textContent = t === "dark" ? "🌙 主题：深色" : "☀️ 主题：浅色";
+  document.body.classList.toggle("theme-dark", t === "dark");
+  // 同步右上角系统原生窗口按钮区域的底色（不改变按钮本身）
+  Promise.resolve(
+    window.pi?.setTitleBarTheme?.(
+      t === "dark" ? { color: "#161616", symbolColor: "#e8e5de" } : { color: "#f6f6f6", symbolColor: "#161616" }
+    )
+  ).catch(() => {});
+}
+
+function initTheme() {
+  const saved = localStorage.getItem("pi-theme") || "light";
+  applyTheme(saved);
+  window.addEventListener("storage", (e) => {
+    if (e.key === "pi-theme") applyTheme(e.newValue || "light");
+  });
+  document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+}
+
+function initLifeFields() {
+  if (!window.PiLife) return;
+  const homeCanvas = document.getElementById("homeLifeCanvas");
+  if (!homeCanvas) return;
+  homeLifeField = new PiLife.LifeField(homeCanvas, {
+    cellSize: 10,
+    gap: 1,
+    speedMs: 280, // 放慢演化节奏，配合余晖淡入淡出更从容
+    alpha: 0.88,
+    stillGenerations: 10, // 静态图案持续 10 代不变后逐渐淡出退场
+    fadeGenerations: 8,   // 退场过程持续 8 代，柔和消退不硬切
+    ghostAlpha: 0.42,     // 半消失余晖初始透明度
+    avoidRects: () => {
+      const out = [];
+      const sb = document.getElementById("sidebar")?.getBoundingClientRect();
+      if (sb && sb.width > 0) out.push({ left: 0, top: 0, right: sb.right + 8, bottom: innerHeight });
+      document.querySelectorAll("#homeView .life-avoid").forEach((el) => {
+        if (el.hidden || el.closest("[hidden]")) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return;
+        out.push({ left: r.left - 16, top: r.top - 14, right: r.right + 16, bottom: r.bottom + 14 });
+      });
+      return out;
+    },
+  });
+  homeLifeField.start();
+  window.homeLifeField = homeLifeField; // 暴露实例，便于测试/诊断
+}
+
+/* ---------- 顶栏空白处双击最大化（右上角原生按钮保持 Windows 默认） ---------- */
+function initWindowControls() {
+  const bar = document.getElementById("appTitlebar");
+  bar?.addEventListener("dblclick", (e) => {
+    if (e.target.closest("button")) return;
+    window.pi?.winToggleMaximize?.();
+  });
+}
+
 /* ---------- 启动 ---------- */
 async function init() {
+  initTheme();
+  initWindowControls();
   // 独立窗口模式：占满窗口，无侧边栏/聊天
   if (isFloat) {
     document.body.classList.add("float-mode");
@@ -2042,6 +2172,7 @@ async function init() {
   } else {
     applyDockSide(state.dockSide);
     switchView("home");
+    initLifeFields();
   }
 
   // 注册所有 IPC 事件处理器（key 即通道名）

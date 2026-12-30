@@ -9,6 +9,7 @@
     "start:plain": "electron . --no-sandbox",
     "test": "node --test tests/*.test.js",
     "smoke": "node tests/run-smoke.mjs",
+    "ui:audit": "node tests/run-ui-audit.mjs",
     "check": "node --check main.js && node --check preload.js && node --check rag-engine.js && node --check download-manager.js && node --check auto-config.js && node --check summary.js && node --check nodes/blueprint-manager.js && node --check nodes/node-registry.js && node --check nodes/vision-tool.js && node --check renderer/app.js && node --check renderer/canvas.js"
   },
   "dependencies": {

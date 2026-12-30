@@ -21,6 +21,7 @@ Thumbs.db
 boot-*.mjs
 
 # 测试产物
+ui-screenshots/
 tests/smoke-result.json
 tests/smoke-trace.log
 tests/.smoke-out/

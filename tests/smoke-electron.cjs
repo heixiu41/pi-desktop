@@ -36,6 +36,8 @@ function okResult(channel) {
     "summary:get-state": { config: { enabled: false }, items: [], running: false },
     "node:get-state": { presets: [], saved: [], nodes: [] },
     "api:get-state": { providers: [], authOk: false, hasKey: false, models: [] },
+    "window:set-titlebar-theme": undefined,
+    "window:is-maximized": false,
   };
   return map[channel] ?? {};
 }
@@ -44,7 +46,7 @@ app.whenReady().then(async () => {
   for (const ch of [
     "pi:get-available-models", "pi:get-state", "pi:get-system-prompt", "dl:list",
     "session:history", "home:get-runs", "kb:status", "kb:list", "summary:get-state",
-    "node:get-state", "api:get-state",
+    "node:get-state", "api:get-state", "window:set-titlebar-theme", "window:is-maximized",
   ]) {
     ipcMain.handle(ch, () => okResult(ch));
   }
